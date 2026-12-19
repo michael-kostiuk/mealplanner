@@ -13,6 +13,7 @@ from .auth.deps import _owner_exists
 from .database import engine
 from .db_core import get_owner_session_factory
 from .demo.lifecycle import rebuild_demo_db
+from .keepalive import start_keepalive, stop_keepalive
 from .logging_setup import setup_logging
 from .routers import (
     auth,
@@ -114,9 +115,15 @@ def startup_event():
     run_migrations()
     _warn_if_owner_missing()
     rebuild_demo_db()
+    start_keepalive(get_owner_session_factory())
     # Re-apply logging setup in case Alembic or Uvicorn messed it up
     setup_logging()
     logger.info("Application startup completed. Logging verified.")
+
+
+@app.on_event("shutdown")
+def shutdown_event():
+    stop_keepalive()
 
 
 # Include routers
